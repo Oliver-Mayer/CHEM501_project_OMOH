@@ -15,12 +15,16 @@ def scatter_data(filename):
     # Temperature graph
     ax1.scatter(df["timestamp"], df["temperature"], color="red")
     ax1.set_title("Temperature vs Time")
+    
+    # setting x and y axis labels
     ax1.set_xlabel("Time")
     ax1.set_ylabel("Temperature (°C)")
 
     # Humidity graph
     ax2.scatter(df["timestamp"], df["humidity"], color="blue")
     ax2.set_title("Humidity vs Time")
+
+    # setting x and y axis labels
     ax2.set_xlabel("Time")
     ax2.set_ylabel("Humidity (%)")
 
