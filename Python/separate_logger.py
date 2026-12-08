@@ -6,49 +6,47 @@ import time
 import requests
 
 # ---------------- Settings ----------------
-MQTT_BROKER = "pf-c0uudk9ksjw7kkm9chm5.cedalo.cloud"
-MQTT_PORT = 1883
-MQTT_TOPIC = "OM-OH/#"
+MQTT_BROKER = "pf-c0uudk9ksjw7kkm9chm5.cedalo.cloud" #address of the MQTT broker
+MQTT_PORT = 1883 #general port used for MQTT connections
+MQTT_TOPIC = "OM-OH/#" #topic to subscribe to for room sensor data
 
-WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
+WEATHER_URL = "https://api.open-meteo.com/v1/forecast" #URL for Open-Meteo API to fetch current weather data
 WEATHER_PARAMS = {
-    "latitude": 53.4084,
-    "longitude": -2.9916,
-    "current": ["temperature_2m", "relative_humidity_2m", "wind_speed_10m"],
+    "latitude": 53.4084, #coordinates of the location for which to fetch weather data (liverpool in this case)
+    "longitude": -2.9916, #^
+    "current": ["temperature_2m", "relative_humidity_2m"], #the parameters wanting to be fetched
     "timezone": "Europe/London",
 }
-# Open-Meteo "current" data updates about every 15 minutes.
-WEATHER_CHECK_SECONDS = 600
+WEATHER_CHECK_SECONDS = 60 #checks the weather every 60 seconds, but will only log if the observation time has changed
 
-room_header = ["timestamp", "temperature", "humidity"]
-weather_header = [
+room_header = ["timestamp", "temperature", "humidity"] #the data that will be logged from the room sensor (header for CSV file)
+weather_header = [ #the data that will be logged from the weather API (header for CSV file)
     "timestamp",            # when we fetched it
     "observation_time",     # time Open-Meteo says the data is for
     "temperature",
     "humidity",
-    "wind_speed",
 ]
 
 # ---------------- File setup ----------------
-os.makedirs("data", exist_ok=True)
-stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+os.makedirs("data", exist_ok=True) #makes a folder called "data" if it doesn't already exist to store the CSV files
+stamp = datetime.now().strftime("%Y%m%d_%H%M%S") #generates a timestamp for the CSV filenames
 
-room_filename = os.path.join("data", f"room_data_{stamp}.csv")
-weather_filename = os.path.join("data", f"weather_data_{stamp}.csv")
+room_filename = os.path.join("data", f"room_data_{stamp}.csv") #creates a filename for the room data CSV file with the timestamp and places it into the data folder
+weather_filename = os.path.join("data", f"weather_data_{stamp}.csv") #creates a filename for the weather data CSV file with the timestamp and places it into the data folder
 
 with open(room_filename, "w", newline="") as f:
-    csv.writer(f).writerow(room_header)
+    csv.writer(f).writerow(room_header) #writes the header row to the room data CSV file
 
 with open(weather_filename, "w", newline="") as f:
-    csv.writer(f).writerow(weather_header)
+    csv.writer(f).writerow(weather_header) #writes the header row to the weather data CSV file
 
 # ---------------- Room sensor (MQTT) ----------------
-current_temperature = None
-current_humidity = None
+current_temperature = None #defines the current temperature variable to be used in the on_message function
+current_humidity = None #defines the current humidity variable to be used in the on_message function
 
 
-def on_message(client, userdata, msg):
-    global current_temperature, current_humidity
+def on_message(client, userdata, msg): #
+    global current_temperature, current_humidity #defines the temp and humidity outside of the function so can be used anywhere without local error
 
     try:
         value = float(msg.payload.decode())
@@ -98,7 +96,6 @@ def log_weather():
             observation_time,
             current["temperature_2m"],
             current["relative_humidity_2m"],
-            current["wind_speed_10m"],
         ])
     print("Weather logged:", observation_time)
 
