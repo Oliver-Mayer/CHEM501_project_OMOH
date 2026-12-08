@@ -45,22 +45,23 @@ current_temperature = None #defines the current temperature variable to be used 
 current_humidity = None #defines the current humidity variable to be used in the on_message function
 
 
-def on_message(client, userdata, msg): #
+def on_message(client, userdata, msg): 
+    """Function to handle incoming MQTT messages and log room data."""
     global current_temperature, current_humidity #defines the temp and humidity outside of the function so can be used anywhere without local error
 
     try:
-        value = float(msg.payload.decode())
+        value = float(msg.payload.decode()) #turns the message into a float so that the values can then be turned to numbers
     except ValueError:
         return  # ignore non-numeric payloads
 
     if "temperature" in msg.topic:
-        current_temperature = value
+        current_temperature = value #the temperature in the message is assigned to the current_temperature variable
 
     elif "humidity" in msg.topic:
-        current_humidity = value
+        current_humidity = value #the humidity in the message is assigned to the current_humidity variable
 
-        if current_temperature is not None:
-            with open(room_filename, "a", newline="") as f:
+        if current_temperature is not None: #if the temperature has a value, then the following code will run
+            with open(room_filename, "a", newline="") as f: #this writes the current time, temperature and humidity to the room data CSV file
                 csv.writer(f).writerow([
                     datetime.now(),
                     current_temperature,
@@ -69,59 +70,57 @@ def on_message(client, userdata, msg): #
 
 
 # ---------------- Outside weather (Open-Meteo) ----------------
-last_observation_time = None
+last_observation_time = None #sets the last_observation_time variable to None so that it can be used in the log_weather function
 
 
 def log_weather():
     """Fetch current weather and append a row only if it is a new observation."""
-    global last_observation_time
+    global last_observation_time #defines the last_observation_time outside of the function so can be used anywhere without local error
 
     try:
-        response = requests.get(WEATHER_URL, params=WEATHER_PARAMS, timeout=10)
-        response.raise_for_status()
-        current = response.json()["current"]
-    except (requests.RequestException, KeyError, ValueError) as e:
-        print("Weather fetch failed, will retry:", e)
-        return
+        response = requests.get(WEATHER_URL, params=WEATHER_PARAMS, timeout=10)#fetch the weather data via HTTP GET request, and to set a timeout of 10 seconds for the request
+        response.raise_for_status() #checks if the request was successful (status code 200). If not, it raises an HTTPError exception
+        current = response.json()["current"] #turns the JSON response into a Python dictionary and extracts the "current" weather data
+    except (requests.RequestException, KeyError, ValueError) as e: #stops the program from crashing if there is an error with the request, or if the response is not in the expected format
+        print("Weather fetch failed, will retry:", e) # prints the error message to the console
+        return #returns from the function without logging any data if there was an error
 
-    observation_time = current["time"]
-    if observation_time == last_observation_time:
-        return  # same data as last time, don't duplicate it
+    observation_time = current["time"] #extracts the observation time from the current weather data
+    if observation_time == last_observation_time: #it compares it to the last_observation_time to see if it has changed since the last fetch. If it hasn't changed, it means that the weather data is not new and should not be logged again
+        return  # stops the function from logging duplicate data
 
-    last_observation_time = observation_time
+    last_observation_time = observation_time  #updates last_observation_time to the new observation time so that it can be compared in the next fetch
 
-    with open(weather_filename, "a", newline="") as f:
+    with open(weather_filename, "a", newline="") as f: #writes the data fetched into the weather data CSV file, including the current timestamp, observation time, temperature, and humidity
         csv.writer(f).writerow([
             datetime.now(),
             observation_time,
             current["temperature_2m"],
             current["relative_humidity_2m"],
         ])
-    print("Weather logged:", observation_time)
+    print("Weather logged:", observation_time) #prints this messahe to the console
 
 
 # ---------------- Run ----------------
-client = mqtt.Client()
-client.on_message = on_message
-client.connect(MQTT_BROKER, MQTT_PORT)
-client.subscribe(MQTT_TOPIC)
+client = mqtt.Client() #holds the MQTT client object that will be used to connect to the broker and subscribe to the topic
+client.on_message = on_message #assigns the on_message function to the MQTT client so that it will be called whenever a message is received on the subscribed topic
+client.connect(MQTT_BROKER, MQTT_PORT) #connects the MQTT client to the broker using the specified address and port
+client.subscribe(MQTT_TOPIC) #subscribes the MQTT client to the specified topic so that it will receive messages published to that topic
 
-# MQTT runs in a background thread so the weather loop can run independently
-client.loop_start()
+client.loop_start() # MQTT runs in a background thread so the weather loop can run independently
 
-print(f"Logging room data to    {room_filename}")
+#prints messages to the console to inform the user that it is all set up and running, and where the data is being logged to
+print(f"Logging room data to    {room_filename}") 
 print(f"Logging weather data to {weather_filename}")
 print("Press Ctrl+C to stop.")
 
 try:
-    while True:
-        log_weather()
-        time.sleep(WEATHER_CHECK_SECONDS)
+    while True: #infinite loop that will run until the user interrupts it with Ctrl+C. It will continuously log weather data at the specified interval
+        log_weather() #calls the log_weather function to fetch and log weather data
+        time.sleep(WEATHER_CHECK_SECONDS) #pauses the execution of the loop for the specified number of seconds before the next iteration, allowing for periodic weather data logging
 
+#this block will be executed when the user interrupts the program with Ctrl+C. It will stop the MQTT client loop and disconnect from the broker, ensuring a clean exit from the program  print("Stopping collection...")
 except KeyboardInterrupt:
     print("Stopping collection...")
     client.loop_stop()
     client.disconnect()
-
-
-#please send

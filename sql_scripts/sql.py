@@ -63,7 +63,6 @@ CREATE TABLE IF NOT EXISTS weather_readings (
         timestamp TEXT,
         temperature REAL,
         observation_time TEXT,
-        wind_speed REAL,
         humidity REAL
 )
 """)
