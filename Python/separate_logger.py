@@ -53,8 +53,8 @@ current_humidity = None #defines the current humidity variable to be used in the
 current_weather_temperature = None
 current_weather_humidity = None
 
-def calculate_absolute_humidty(temp, rh):
-    return (216.7((rh/100) * 6.112(math.exp((17.67 * temp) / (temp + 243.5))))) / (temp + 273.15)
+def calculate_absolute_humudity(temp, rh):
+    return (216.7 * ((rh / 100) * 6.112 * math.exp((17.67 * temp) / (temp + 243.5))) / (temp + 273.15))
 
 
 def on_message(client, userdata, msg): 
@@ -84,9 +84,9 @@ def on_message(client, userdata, msg):
         if current_weather_temperature is not None and current_weather_humidity is not None:
 
 
-            room_abs = calculate_absolute_humidty(current_temperature, current_humidity)
+            room_abs = calculate_absolute_humudity(current_temperature, current_humidity)
 
-            weather_abs = calculate_absolute_humidty(current_weather_temperature, current_weather_humidity)
+            weather_abs = calculate_absolute_humudity(current_weather_temperature, current_weather_humidity)
 
             difference = room_abs - weather_abs
 
@@ -109,11 +109,18 @@ last_observation_time = None #sets the last_observation_time variable to None so
 def log_weather():
     """Fetch current weather and append a row only if it is a new observation."""
     global last_observation_time #defines the last_observation_time outside of the function so can be used anywhere without local error
+    global current_weather_temperature
+    global current_weather_humidity
 
     try:
         response = requests.get(WEATHER_URL, params = WEATHER_PARAMS, timeout = 10)#fetch the weather data via HTTP GET request, and to set a timeout of 10 seconds for the request
         response.raise_for_status() #checks if the request was successful (status code 200). If not, it raises an HTTPError exception
+       
         current = response.json()["current"] #turns the JSON response into a Python dictionary and extracts the "current" weather data
+        
+        current_weather_temperature = current["temperature_2m"]
+        current_weather_humidity = current["relative_humidity_2m"]
+        
     except (requests.RequestException, KeyError, ValueError) as e: #stops the program from crashing if there is an error with the request, or if the response is not in the expected format
         print("Weather fetch failed:", e) # prints the error message to the console
         return #returns from the function without logging any data if there was an error
