@@ -21,13 +21,10 @@ const char topic1[] = "OM-OH/room1/temperature"; //topics that will appear in th
 const char topic2[] = "OM-OH/room1/humidity"; //--""--
 
 //set interval for sending messages (milliseconds)
-<<<<<<< Updated upstream
+
 const long interval = 30000;
 unsigned long previousMillis = 0;
-=======
-const long interval = 30000; //set at 30 seconds
-unsigned long previousMillis = 0; //
->>>>>>> Stashed changes
+
 
 int count = 0; //maybe get rid of
 
