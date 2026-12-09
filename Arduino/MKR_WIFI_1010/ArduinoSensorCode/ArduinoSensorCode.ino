@@ -21,7 +21,7 @@ const char topic1[] = "OM-OH/room1/temperature";
 const char topic2[] = "OM-OH/room1/humidity";
 
 //set interval for sending messages (milliseconds)
-const long interval = 5000;
+const long interval = 30000;
 unsigned long previousMillis = 0;
 
 int count = 0;
