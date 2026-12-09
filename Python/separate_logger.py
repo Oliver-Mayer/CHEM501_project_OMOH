@@ -4,6 +4,8 @@ import csv
 import os
 import time
 import requests
+import pandas as pd
+import math
 
 # ---------------- Settings ----------------
 MQTT_BROKER = "pf-c0uudk9ksjw7kkm9chm5.cedalo.cloud" #address of the MQTT broker
@@ -26,13 +28,15 @@ weather_header = [ #the data that will be logged from the weather API (header fo
     "temperature",
     "humidity",
 ]
+processed_header = ["timestamp", "room_temp", "room_abs_hum", "weather_temp", "weather_abs_hum", "difference"]
 
 # ---------------- File setup ----------------
 os.makedirs("data", exist_ok=True) #makes a folder called "data" if it doesn't already exist to store the CSV files
 stamp = datetime.now().strftime("%Y%m%d_%H%M%S") #generates a timestamp for the CSV filenames
 
-room_filename = os.path.join("data", f"room_data_{stamp}.csv") #creates a filename for the room data CSV file with the timestamp and places it into the data folder
-weather_filename = os.path.join("data", f"weather_data_{stamp}.csv") #creates a filename for the weather data CSV file with the timestamp and places it into the data folder
+room_filename = os.path.join("data", "raw_data", f"room_data_{stamp}.csv") #creates a filename for the room data CSV file with the timestamp and places it into the data folder
+weather_filename = os.path.join("data", "raw_data", f"weather_data_{stamp}.csv") #creates a filename for the weather data CSV file with the timestamp and places it into the data folder
+filename_p = os.path.join("data", "processed_data", f"processed_Data{stamp}.csv")
 
 with open(room_filename, "w", newline="") as f:
     csv.writer(f).writerow(room_header) #writes the header row to the room data CSV file
@@ -40,9 +44,17 @@ with open(room_filename, "w", newline="") as f:
 with open(weather_filename, "w", newline="") as f:
     csv.writer(f).writerow(weather_header) #writes the header row to the weather data CSV file
 
+with open(filename_p, "w", newline="") as f:
+    csv.writer(f).writerow(processed_header)
+
 # ---------------- Room sensor (MQTT) ----------------
 current_temperature = None #defines the current temperature variable to be used in the on_message function
 current_humidity = None #defines the current humidity variable to be used in the on_message function
+current_weather_temperature = None
+current_weather_humidity = None
+
+def calculate_absolute_humidty(temp, rh):
+    return (216.7((rh/100) * 6.112(math.exp((17.67 * temp) / (temp + 243.5))))) / (temp + 273.15)
 
 
 def on_message(client, userdata, msg): 
@@ -66,7 +78,28 @@ def on_message(client, userdata, msg):
                     datetime.now(),
                     current_temperature,
                     current_humidity,
+                ])        
+
+        # Create processed data row if weather data exists
+        if current_weather_temperature is not None and current_weather_humidity is not None:
+
+
+            room_abs = calculate_absolute_humidty(current_temperature, current_humidity)
+
+            weather_abs = calculate_absolute_humidty(current_weather_temperature, current_weather_humidity)
+
+            difference = room_abs - weather_abs
+
+            with open(filename_p, "a", newline="") as f:
+                csv.writer(f).writerow([
+                    datetime.now(),
+                    current_temperature,
+                    room_abs,
+                    current_weather_temperature,
+                    weather_abs,
+                    difference
                 ])
+
 
 
 # ---------------- Outside weather (Open-Meteo) ----------------
@@ -78,11 +111,11 @@ def log_weather():
     global last_observation_time #defines the last_observation_time outside of the function so can be used anywhere without local error
 
     try:
-        response = requests.get(WEATHER_URL, params=WEATHER_PARAMS, timeout=10)#fetch the weather data via HTTP GET request, and to set a timeout of 10 seconds for the request
+        response = requests.get(WEATHER_URL, params = WEATHER_PARAMS, timeout = 10)#fetch the weather data via HTTP GET request, and to set a timeout of 10 seconds for the request
         response.raise_for_status() #checks if the request was successful (status code 200). If not, it raises an HTTPError exception
         current = response.json()["current"] #turns the JSON response into a Python dictionary and extracts the "current" weather data
     except (requests.RequestException, KeyError, ValueError) as e: #stops the program from crashing if there is an error with the request, or if the response is not in the expected format
-        print("Weather fetch failed, will retry:", e) # prints the error message to the console
+        print("Weather fetch failed:", e) # prints the error message to the console
         return #returns from the function without logging any data if there was an error
 
     observation_time = current["time"] #extracts the observation time from the current weather data
@@ -99,6 +132,9 @@ def log_weather():
             current["relative_humidity_2m"],
         ])
     print("Weather logged:", observation_time) #prints this messahe to the console
+
+
+
 
 
 # ---------------- Run ----------------
