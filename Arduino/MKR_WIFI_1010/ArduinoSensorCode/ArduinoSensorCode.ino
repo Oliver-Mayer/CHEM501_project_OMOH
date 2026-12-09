@@ -4,38 +4,44 @@
 #include "WiFiNINA.h"
 #include "arduino_secrets.h"
 
-Sensor temp(SENSOR_ID_TEMP);
-Sensor hum(SENSOR_ID_HUM);
-unsigned long startMillis = 0;
+Sensor temp(SENSOR_ID_TEMP); //links variable called temp to the ID for the temperature sensor
+Sensor hum(SENSOR_ID_HUM); //links variable called hum to the ID for the humidity sensor
+unsigned long startMillis = 0; //
 
-///////please enter your sensitive data in the Secret tab/arduino_secrets.h
-char ssid[] = SECRET_SSID;        // your network SSID (name)
-char pass[] = SECRET_PASS;    // your network password (use for WPA, or use as key for WEP)
+///////please enter your sensitive data in the Secret tab/arduino_secrets.h (not included in the github)
+char ssid[] = SECRET_SSID;        // your network SSID from aduino_secrets.h
+char pass[] = SECRET_PASS;    // your network password from aduino_secrets.h
 
-WiFiClient wifiClient;
-MqttClient mqttClient(wifiClient);
+WiFiClient wifiClient; //provides network connection
+MqttClient mqttClient(wifiClient); //uses network connection for the MQTT to communicate over
 
-const char broker[] = SECRET_SERVER;
-int        port     = 1883;
-const char topic1[] = "OM-OH/room1/temperature";
-const char topic2[] = "OM-OH/room1/humidity";
+const char broker[] = SECRET_SERVER; //stores address of MQTT broker (from arduino_secrets.h)
+int        port     = 1883; //generic port used for MQTT (not encrypted)
+const char topic1[] = "OM-OH/room1/temperature"; //topics that will appear in the message that can be subscribed to in the MQTT
+const char topic2[] = "OM-OH/room1/humidity"; //--""--
 
 //set interval for sending messages (milliseconds)
+<<<<<<< Updated upstream
 const long interval = 30000;
 unsigned long previousMillis = 0;
+=======
+const long interval = 30000; //set at 30 seconds
+unsigned long previousMillis = 0; //
+>>>>>>> Stashed changes
 
-int count = 0;
+int count = 0; //maybe get rid of
 
 void setup() {
   //Initialize serial:
-  Serial.begin(9600);
-  BHY2Host.begin();
+  Serial.begin(9600); //starts serial communication between the arduino and computer at a 9600 baud rate
+  BHY2Host.begin(); //starts communication with the bosch sensor hub
 
-  temp.begin();
-  hum.begin();
+  temp.begin(); //starts temp sensor so will be able to provide readings
+  hum.begin(); //starts hum sensor so will be able to provide readings
 
-  // attempt to connect to Wifi network:
-  Serial.print("Attempting to connect to WPA SSID: ");
+  // attempting to connect to Wifi
+  //prints a message into terminal
+  Serial.print("Attempting to connect to WPA SSID: "); 
   Serial.println(ssid);
   
   while (WiFi.begin(ssid, pass) != WL_CONNECTED) {
