@@ -22,7 +22,7 @@ const char topic2[] = "OM-OH/room1/humidity"; //--""--
 
 //set interval for sending messages (milliseconds)
 
-const long interval = 30000;
+const long interval = 30000; //set at 30 seconds
 unsigned long previousMillis = 0;
 
 
@@ -41,13 +41,13 @@ void setup() {
   Serial.print("Attempting to connect to WPA SSID: "); 
   Serial.println(ssid);
   
-  while (WiFi.begin(ssid, pass) != WL_CONNECTED) {
-    // failed, retry
+  while (WiFi.begin(ssid, pass) != WL_CONNECTED) { //keep trying to connect to Wi-Fi if it doesnt show the 
+    // if failed, retry
     Serial.print(".");
-    delay(5000);
+    delay(5000); //wait 5 seconds to retry
   }
 
-  Serial.println("You're connected to the network");
+  Serial.println("You're connected to the network"); 
   Serial.println();
 
   Serial.print("Attempting to connect to the MQTT broker: ");
