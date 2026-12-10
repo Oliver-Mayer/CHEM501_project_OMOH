@@ -1,35 +1,28 @@
+import sqlite3
 import pandas as pd
-import matplotlib.pyplot as plt
-from datetime import datetime
+from matplotlib import pyplot as plt
 
-def scatter_data(filename):
-    # Read the CSV
-    df = pd.read_csv(filename)
+conn = sqlite3.connect("sensor_data.db")
 
-    # Convert timestamps
-    df["timestamp"] = pd.to_datetime(df["timestamp"])
+query = """
+SELECT timestamp, room_abs
+FROM processed_data
+WHERE exp_id = 1"""
 
-    # Create figure with 2 graphs side-by-side
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
+df = pd.read_sql_query(query, conn)
 
-    # Temperature graph
-    ax1.scatter(df["timestamp"], df["temperature"], color="red")
-    ax1.set_title("Temperature vs Time")
-    
-    # setting x and y axis labels
-    ax1.set_xlabel("Time")
-    ax1.set_ylabel("Temperature (°C)")
+conn.close()
 
-    # Humidity graph
-    ax2.scatter(df["timestamp"], df["humidity"], color="blue")
-    ax2.set_title("Humidity vs Time")
+df["timestamp"] = pd.to_datetime(df["timestamp"])
 
-    # setting x and y axis labels
-    ax2.set_xlabel("Time")
-    ax2.set_ylabel("Humidity (%)")
+# Plot
+plt.figure(figsize=(10, 6))
+plt.scatter(df["timestamp"], df["room_abs"])
+plt.grid()
 
-    graph_name = f"graph_for_{filename.replace('.csv', '.png')}"
-
-    plt.tight_layout()
-    plt.savefig(graph_name, dpi=300)
-    plt.show()
+plt.title("Absolute Humidity Over Time")
+plt.xlabel("Time")
+plt.ylabel("Absolute Humidity (g/m³)")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
