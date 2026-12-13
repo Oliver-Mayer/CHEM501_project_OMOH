@@ -5,7 +5,6 @@ from matplotlib import pyplot as plt
 # Connect to database
 conn = sqlite3.connect("sensor_data.db")
 
-# Read experiment data
 query = """
 SELECT *
 FROM processed_data
@@ -16,53 +15,66 @@ df = pd.read_sql_query(query, conn)
 
 conn.close()
 
-# Convert timestamps to datetime objects
+# Convert timestamps
 df["timestamp"] = pd.to_datetime(df["timestamp"])
 
-# Create ventilation recommendation flag
-recommend = (
-    (df["difference"] > 3.5)
-    & (df["room_abs"] > 9)
+# Normalise temperature
+df["temp_norm"] = (
+    (df["room_temperature"] - df["room_temperature"].min())
+    / (df["room_temperature"].max() - df["room_temperature"].min())
 )
 
-# Create figure
+# Normalise absolute humidity
+df["hum_norm"] = (
+    (df["room_abs"] - df["room_abs"].min())
+    / (df["room_abs"].max() - df["room_abs"].min())
+)
+
+# Create graph
 plt.figure(figsize=(12, 6))
 
-# Normal readings
-plt.scatter(
-    df.loc[~recommend, "timestamp"],
-    df.loc[~recommend, "difference"],
-    color="blue",
-    s=10,
-    label="Normal Conditions"
-)
-
-# Readings where ventilation is recommended
-plt.scatter(
-    df.loc[recommend, "timestamp"],
-    df.loc[recommend, "difference"],
+plt.plot(
+    df["timestamp"],
+    df["temp_norm"],
     color="red",
-    s=20,
-    label="Ventilation Recommended"
+    linewidth=2,
+    label="Temperature"
 )
 
-# Difference threshold
-plt.axhline(
-    y=3.5,
-    color="black",
-    linestyle="--",
+plt.plot(
+    df["timestamp"],
+    df["hum_norm"],
+    color="blue",
     linewidth=2,
-    label="Difference Threshold (3.5 g/m³)"
+    label="Absolute Humidity"
+)
+
+# Optional scatter points
+plt.scatter(
+    df["timestamp"],
+    df["temp_norm"],
+    color="red",
+    s=10
+)
+
+plt.scatter(
+    df["timestamp"],
+    df["hum_norm"],
+    color="blue",
+    s=10
 )
 
 plt.xlabel("Time")
-plt.ylabel("Absolute Humidity Difference (g/m³)")
-plt.title("Experiment 6: Indoor vs Outdoor Humidity Difference")
+plt.ylabel("Normalised Value")
+plt.title("Normalised Indoor Temperature and Absolute Humidity")
+
 plt.legend()
+plt.grid(False)
+
 plt.xticks(rotation=45)
 plt.tight_layout()
 
-# Save graph
-plt.savefig("experiment_6_difference.png", dpi=300)
+# Save figure
+plt.savefig("normalised_temp_humidity.png", dpi=300)
 
 plt.show()
