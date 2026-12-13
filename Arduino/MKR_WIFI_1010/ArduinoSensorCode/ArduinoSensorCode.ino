@@ -77,7 +77,7 @@ void loop() {
     // save the last time a message was sent
     previousMillis = currentMillis;
 
-    //record random value from A0, A1 and A2
+    //record the temperature and humidity
     float temperature = temp.value();
     float humidity = hum.value();
 
