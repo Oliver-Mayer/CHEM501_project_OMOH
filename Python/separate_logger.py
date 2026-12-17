@@ -117,6 +117,9 @@ def on_message(client, userdata, msg):
 
             difference = room_abs - weather_abs
 
+            if room_abs > 11 and difference > 5:
+                print("Please open your windows!")
+
             with open(filename_p, "a", newline="") as f:
                 csv.writer(f).writerow([
                     datetime.now(),
@@ -188,12 +191,12 @@ def log_weather():
     print("Weather logged:", observation_time) #prints this messahe to the console
 
 # ---------------- Run ----------------
-client = mqtt.Client() #holds the MQTT client object that will be used to connect to the broker and subscribe to the topic
-client.on_message = on_message #assigns the on_message function to the MQTT client so that it will be called whenever a message is received on the subscribed topic
-client.connect(MQTT_BROKER, MQTT_PORT) #connects the MQTT client to the broker using the specified address and port
-client.subscribe(MQTT_TOPIC) #subscribes the MQTT client to the specified topic so that it will receive messages published to that topic
+client = mqtt.Client()                     #holds the MQTT client object that will be used to connect to the broker and subscribe to the topic
+client.on_message = on_message               #assigns the on_message function to the MQTT client so that it will be called whenever a message is received on the subscribed topic
+client.connect(MQTT_BROKER, MQTT_PORT)    #connects the MQTT client to the broker using the specified address and port
+client.subscribe(MQTT_TOPIC)                 #subscribes the MQTT client to the specified topic so that it will receive messages published to that topic
 
-client.loop_start() # MQTT runs in a background thread so the weather loop can run independently
+client.loop_start()                             # MQTT runs in a background thread so the weather loop can run independently
 
 #prints messages to the console to inform the user that it is all set up and running, and where the data is being logged to
 print(f"Logging room data to    {room_filename}") 

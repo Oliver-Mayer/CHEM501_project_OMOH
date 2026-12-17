@@ -1,15 +1,25 @@
 import sqlite3
 import pandas as pd
+import matplotlib
+matplotlib.use("QtAgg")
 from matplotlib import pyplot as plt
 
 conn = sqlite3.connect("sensor_data.db")
 
+experiment_id = 4
+
 query = """
 SELECT timestamp, room_abs
 FROM processed_data
-WHERE exp_id = 1"""
+WHERE exp_id = ?
+ORDER BY timestamp
+"""
+df = pd.read_sql_query(query, conn, params=(experiment_id,))
 
-df = pd.read_sql_query(query, conn)
+print(df.shape)
+print(df.head())
+print(df.dtypes)
+print(pd.read_sql_query("SELECT DISTINCT exp_id FROM processed_data", conn))
 
 conn.close()
 
