@@ -7,21 +7,31 @@ import requests
 import pandas as pd
 import math
 import sqlite3
+import json
+from pathlib import Path
 
 # ---------------- Settings ----------------
 MQTT_BROKER = "pf-c0uudk9ksjw7kkm9chm5.cedalo.cloud" #address of the MQTT broker
 MQTT_PORT = 1883 #general port used for MQTT connections
 MQTT_TOPIC = "OM-OH/#" #topic to subscribe to for room sensor data
 
-WEATHER_URL = "https://api.open-meteo.com/v1/forecast" #URL for Open-Meteo API to fetch current weather data
+print(os.getcwd())
+
+config_path = Path(__file__).resolve().parent / "config.json"
+
+with open(config_path, "r") as f:
+    config = json.load(f)
+
+WEATHER_URL = config["weather"]["url"]
+
 WEATHER_PARAMS = {
-    "latitude": 53.4084, #coordinates of the location for which to fetch weather data (liverpool in this case)
-    "longitude": -2.9916, #^
-    "current": ["temperature_2m", "relative_humidity_2m"], #the parameters wanting to be fetched
-    "timezone": "Europe/London",
+    "latitude": config["weather"]["latitude"],
+    "longitude": config["weather"]["longitude"],
+    "current": config["weather"]["current"],
+    "timezone": config["weather"]["timezone"]
 }
 
-WEATHER_CHECK_SECONDS = 60 #checks the weather every 60 seconds, but will only log if the observation time has changed
+WEATHER_CHECK_SECONDS = config["weather"]["check_seconds"]
 
 room_header = ["timestamp", "temperature", "humidity"] #the data that will be logged from the room sensor (header for CSV file)
 weather_header = [ #the data that will be logged from the weather API (header for CSV file)
@@ -35,7 +45,6 @@ processed_header = ["timestamp", "room_temp", "room_abs_hum", "weather_temp", "w
 
 conn = sqlite3.connect("sensor_data.db", check_same_thread = False)
 cursor = conn.cursor()
-exp_id = 1
 
 cursor.execute("""
     CREATE TABLE IF NOT EXISTS processed_data(
@@ -51,11 +60,67 @@ cursor.execute("""
 """)
 
 cursor.execute("""
+    CREATE TABLE IF NOT EXISTS room_data(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    exp_id REAL,
+    timestamp TEXT,
+    temperature REAL,
+    relative_humidity REAL
+)
+""")
+
+cursor.execute("""
+    CREATE TABLE IF NOT EXISTS weather_data(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    exp_id REAL,
+    timestamp TEXT,
+    temperature REAL,
+    relative_humidity REAL
+)
+""")
+
+cursor.execute("""
+    CREATE TABLE IF NOT EXISTS experiment_metadata(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    exp_id REAL,
+    weather_url TEXT,
+    latitude REAL,
+    longitude REAL,
+    weather_parameters TEXT,
+    timezone TEXT,
+    weather_check_seconds INTEGER
+)
+""")
+
+cursor.execute("""
 SELECT COALESCE(MAX(exp_id), 0)
-FROM processed_data
+FROM experiment_metadata
 """)
 
 exp_id = cursor.fetchone()[0] + 1
+
+cursor.execute("""
+    INSERT INTO experiment_metadata (
+        exp_id,
+        weather_url,
+        latitude,
+        longitude,
+        weather_parameters,
+        timezone,
+        weather_check_seconds
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+""", (
+    exp_id,
+    WEATHER_URL,
+    WEATHER_PARAMS["latitude"],
+    WEATHER_PARAMS["longitude"],
+    json.dumps(WEATHER_PARAMS["current"]),
+    WEATHER_PARAMS["timezone"],
+    WEATHER_CHECK_SECONDS
+))
+
+conn.commit()
 
 # ---------------- File setup ----------------
 os.makedirs("data", exist_ok = True) #makes a folder called "data" if it doesn't already exist to store the CSV files
@@ -67,13 +132,13 @@ room_filename = os.path.join("data", "raw_data", f"room_data_{stamp}.csv") #crea
 weather_filename = os.path.join("data", "raw_data", f"weather_data_{stamp}.csv") #creates a filename for the weather data CSV file with the timestamp and places it into the data folder
 filename_p = os.path.join("data", "processed_data", f"processed_Data{stamp}.csv")
 
-with open(room_filename, "w", newline="") as f:
+with open(room_filename, "w", newline = "") as f:
     csv.writer(f).writerow(room_header) #writes the header row to the room data CSV file
 
-with open(weather_filename, "w", newline="") as f:
+with open(weather_filename, "w", newline = "") as f:
     csv.writer(f).writerow(weather_header) #writes the header row to the weather data CSV file
 
-with open(filename_p, "w", newline="") as f:
+with open(filename_p, "w", newline = "") as f:
     csv.writer(f).writerow(processed_header)
 
 # ---------------- Room sensor (MQTT) ----------------
@@ -83,7 +148,9 @@ weather_temperature = None
 weather_humidity = None
 
 def calculate_absolute_humudity(temp, rh):
-    return (216.7 * ((rh / 100) * 6.112 * math.exp((17.67 * temp) / (temp + 243.5))) / (temp + 273.15))
+    return (216.7 * ((rh / 100) 
+            * 6.112 * math.exp((17.67 * temp) 
+            / (temp + 243.5))) / (temp + 273.15))
 
 def on_message(client, userdata, msg): 
     """Function to handle incoming MQTT messages and log room data."""
@@ -100,13 +167,30 @@ def on_message(client, userdata, msg):
     elif "humidity" in msg.topic:
         room_humidity = value #the humidity in the message is assigned to the current_humidity variable
 
-        if room_temperature is not None: #if the temperature has a value, then the following code will run
-            with open(room_filename, "a", newline="") as f: #this writes the current time, temperature and humidity to the room data CSV file
+        #if the temperature has a value, then the following code will run
+        if room_temperature is not None: 
+            #this writes the current time, temperature and humidity to the room data CSV file
+            with open(room_filename, "a", newline = "") as f: 
                 csv.writer(f).writerow([
                     datetime.now(),
                     room_temperature,
                     room_humidity,
-                ])        
+                ])
+
+            cursor.execute("""
+                INSERT INTO room_data(
+                exp_id,
+                temperature,
+                relative_humidity
+            )
+            VALUES (?, ?, ?)
+            """, (
+                exp_id,
+                room_temperature,
+                room_humidity
+            ))        
+
+            conn.commit()
 
         # Create processed data row if weather data exists
         if weather_temperature is not None and weather_humidity is not None:
@@ -117,7 +201,10 @@ def on_message(client, userdata, msg):
 
             difference = room_abs - weather_abs
 
-            with open(filename_p, "a", newline="") as f:
+            if difference > 3.5 and room_abs > 9:
+                print("Open the windows, it's very humid in here")
+
+            with open(filename_p, "a", newline = "") as f:
                 csv.writer(f).writerow([
                     datetime.now(),
                     room_temperature,
@@ -155,15 +242,18 @@ last_observation_time = None #sets the last_observation_time variable to None so
 
 def log_weather():
     """Fetch current weather and append a row only if it is a new observation."""
-    global last_observation_time #defines the last_observation_time outside of the function so can be used anywhere without local error
+    #defines variables outside of the function so can be used anywhere without local error
+    global last_observation_time 
     global weather_temperature
     global weather_humidity
 
     try:
-        response = requests.get(WEATHER_URL, params = WEATHER_PARAMS, timeout = 10)#fetch the weather data via HTTP GET request, and to set a timeout of 10 seconds for the request
-        response.raise_for_status() #checks if the request was successful (status code 200). If not, it raises an HTTPError exception
-       
-        current = response.json()["current"] #turns the JSON response into a Python dictionary and extracts the "current" weather data
+        #fetch the weather data via HTTP GET request, and to set a timeout of 10 seconds for the request
+        response = requests.get(WEATHER_URL, params = WEATHER_PARAMS, timeout = 10)
+        #checks if the request was successful (status code 200). If not, it raises an HTTPError exception
+        response.raise_for_status() 
+        #turns the JSON response into a Python dictionary and extracts the "current" weather data
+        current = response.json()["current"] 
         
         weather_temperature = current["temperature_2m"]
         weather_humidity = current["relative_humidity_2m"]
@@ -178,13 +268,29 @@ def log_weather():
 
     last_observation_time = observation_time  #updates last_observation_time to the new observation time so that it can be compared in the next fetch
 
-    with open(weather_filename, "a", newline="") as f: #writes the data fetched into the weather data CSV file, including the current timestamp, observation time, temperature, and humidity
+    with open(weather_filename, "a", newline = "") as f: #writes the data fetched into the weather data CSV file, including the current timestamp, observation time, temperature, and humidity
         csv.writer(f).writerow([
             datetime.now(),
             observation_time,
             current["temperature_2m"],
             current["relative_humidity_2m"],
         ])
+
+    cursor.execute("""
+        INSERT INTO weather_data(
+        exp_id,
+        temperature,
+        relative_humidity
+    )
+    VALUES (?, ?, ?)
+    """, (
+        exp_id,
+        weather_temperature,
+        weather_humidity
+    ))
+
+    conn.commit()
+    
     print("Weather logged:", observation_time) #prints this messahe to the console
 
 # ---------------- Run ----------------
@@ -196,7 +302,7 @@ client.subscribe(MQTT_TOPIC) #subscribes the MQTT client to the specified topic 
 client.loop_start() # MQTT runs in a background thread so the weather loop can run independently
 
 #prints messages to the console to inform the user that it is all set up and running, and where the data is being logged to
-print(f"Logging room data to    {room_filename}") 
+print(f"Logging room data to {room_filename}") 
 print(f"Logging weather data to {weather_filename}")
 print("Press Ctrl+C to stop.")
 
