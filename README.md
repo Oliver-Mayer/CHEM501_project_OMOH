@@ -3,7 +3,7 @@
 CHEM501 Final Project:
 
 -Project Aim.
-    To test if the german pratcice of stossluften is effective by measuring both the humidity and temperature in a room, then sending a message to open the windows for a certain amount of time (based on metadata from a weather website) and then monitoring the change in both temperature and humidity.
+    To test if the german pratcice of stossluften is effective by measuring the humidity and temperature in a room and comparing it to current weather data fetched from an open source weather API. The data is processed via calculating absolute humidity and if the difference goes above a threshold then a message is sent to open the windows. Windows are then opened for around 5 minutes and the temperature allowed to recover. Each experiment can then be plot afterwards.
 
 -Hardware.
     Nicla Sense ME
