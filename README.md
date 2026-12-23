@@ -2,9 +2,6 @@
 
 CHEM501 Final Project:
 
--Project Aim.
-    To test if the german pratcice of stossluften is effective by measuring the humidity and temperature in a room and comparing it to current weather data fetched from an open source weather API. The data is processed via calculating absolute humidity and if the difference goes above a threshold then a message is sent to open the windows. Windows are then opened for around 5 minutes and the temperature allowed to recover. Each experiment can then be plot afterwards.
-
 -Hardware.
     Nicla Sense ME
     Arduino MKR WIFI 1010
@@ -13,3 +10,17 @@ CHEM501 Final Project:
     Python
     SQL
 
+-1: Project overview:
+    This project aims to demonstrate how the environmental sensors on an Arduino Nicla Sense ME can be used to develop a system for monitoring indoor humidity and identifying when ventilation may be beneficial. The idea is to test the german tradition of Stossluften. This practice involves periodically opening windows fully for short periods during winter, with the aim of reducing indoor humidity while minimising heat loss.
+
+-2: Basic Features:
+    The code within this repo will allow for the collection and storage of temperature and humidity data using the Nicla sensors and an arduino MKR 1010 Wi-Fi as a host. It will also pull weather data from an open source website to compare outside and inside values. Indoor and outdoor relative humidty values are converted to absolute humidity to allow for meaningful comparisons between the two environments. The system should also istruct when the room is too humid based upon a given condition by printing a statement recommending that the windows should be opened. The data will be stored as csv files and as tables in an sql database. This should allow for the visualisation of data based on specific requirements by creating graphs from sql queries.
+
+-3: System setup:
+    The Nicla Sense ME should be connected to the Arduino MKR WiFi 1010 using an ESLOV cable. The corresponding Arduino sketches must then be uploaded to their respective boards.
+
+    The MKR WiFi 1010 connects to a Wi-Fi network or mobile hotspot and publishes sensor measurements to an MQTT broker.
+
+    Network credentials and MQTT connection details should be configured in an arduino_secrets.h file. It should be noted that the arduino_secrets.h file is excluded from the github repo for privacy purposes.
+
+-4: 
