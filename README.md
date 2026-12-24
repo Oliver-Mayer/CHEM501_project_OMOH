@@ -21,7 +21,7 @@ CHEM501 Final Project:
 
     The MKR WiFi 1010 connects to a Wi-Fi network or mobile hotspot and publishes sensor measurements to an MQTT broker.
 
-    Network credentials and MQTT connection details should be configured in an arduino_secrets.h file. It should be noted that the arduino_secrets.h file is excluded from the github repo for privacy purposes.
+    Network credentials and MQTT connection details should be configured in an arduino_secrets.h file. To configure the server paste the adress as a comment in a variable labelled SECRET_SERVER. The arduino secrets file should also contain variables SECRET_PASS and SECRET_SSID. These correspond to the password and ssid of the data source (ie. mobile phone personal hotspot) It should be noted that the arduino_secrets.h file is excluded from the github repo for privacy purposes.
 
     Once the MQTT server is recieving data, the python script seperatecan be started and it will recieve the incoming data and store it all automatically.
 
@@ -34,4 +34,4 @@ CHEM501 Final Project:
     The datapoints within the sql tables are labelled with an experiment id which increases by one every time the python code is run. 
 
     Grapher.py is a file included for the purposes of the creation of data visualisations. The script should be changed and rewritten to suit the needs of the user and contains and currently contains an example of how it can be used to create a plot.
-    
+
