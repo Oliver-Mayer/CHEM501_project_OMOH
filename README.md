@@ -21,7 +21,7 @@ CHEM501 Final Project:
 
     The MKR WiFi 1010 connects to a Wi-Fi network or mobile hotspot and publishes sensor measurements to an MQTT broker.
 
-    Network credentials and MQTT connection details should be configured in an arduino_secrets.h file. To configure the server paste the adress as a comment in a variable labelled SECRET_SERVER. The arduino secrets file should also contain variables SECRET_PASS and SECRET_SSID. These correspond to the password and ssid of the data source (ie. mobile phone personal hotspot) It should be noted that the arduino_secrets.h file is excluded from the github repo for privacy purposes.
+    Network credentials and MQTT connection details should be configured in an arduino_secrets.h file. To configure the server paste the adress as a comment in a variable labelled SECRET_SERVER. The arduino secrets file should also contain variables SECRET_PASS and SECRET_SSID. These correspond to the password and ssid of the data source (ie. mobile phone personal hotspot) It should be noted that the arduino_secrets.h file is excluded from the github repo for privacy purposes. The file should be placed within the arduino MKR 1010 Wi-Fi folder to ensure compatibility with the arduino IDE script.
 
     Once the MQTT server is recieving data, the python script seperatecan be started and it will recieve the incoming data and store it all automatically.
 
