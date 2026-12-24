@@ -26,12 +26,12 @@ CHEM501 Final Project:
     Once the MQTT server is recieving data, the python script seperatecan be started and it will recieve the incoming data and store it all automatically.
 
 -4: Data Processing:
-    The incoming outdoor and indoor relative humidities are converted into absolute humidities based on their temperatures. The difference between the two absolute humidities are also calculated and stored.
+    The incoming outdoor and indoor relative humidities are converted into absolute humidities based on their temperatures. The difference between the two absolute humidities are also calculated and stored. There is a condition within the code that explains when the reccomendation of ventilation should occur. Currently this is set to be when the difference is greater than 3.5 and the inside absolute humidity is greater than 9.
 
 -5: Data storage and visualisation:
     For each run there are raw data csv files which house the datapoints exactly as they are recieved from the cedalo server (one room data and one weather data csv so they are stored seperately), there is a processed data csv containing both temperatures both absolute humidities and the difference between them. All of these datapoints are stored in their respective sql database tables as well. One for room data, one for weather data, one for processed data and also a final one for the storgae of metadata.
 
     The datapoints within the sql tables are labelled with an experiment id which increases by one every time the python code is run. 
 
-    Grapher.py is a file included for the purposes of the creation of data visualisations. The script should be changed and rewritten to suit the needs of the user and contains and currently contains an example of how it can be used to create a plot.
+    Grapher.py is a file included for the purposes of the creation of data visualisations. The script should be changed and rewritten to suit the needs of the user and currently contains an example of how it can be used to create a plot by implementing an sql query to assertain the intended dataset.
 
