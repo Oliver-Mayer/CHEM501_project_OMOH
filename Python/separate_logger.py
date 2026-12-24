@@ -49,7 +49,7 @@ processed_header = ["timestamp", "room_temp", "room_abs_hum", "weather_temp", "w
 conn = sqlite3.connect("sensor_data.db", check_same_thread = False) #SQlite database is connected if one exists (will be made otherwise) and data can be feteched from other lines of code (eg the MQTT client)
 cursor = conn.cursor() #establishes a cursor object that will be used to execute SQL commands and queries on the database, allowing for interaction with the database to create tables, insert data, and retrieve information
 
-#crates the tables in the database if they don't already exist, defining the structure of the tables and their columns, including data types and primary keys
+#creates the tables in the database if they don't already exist, defining the structure of the tables and their columns, including data types and primary keys
 cursor.execute("""
     CREATE TABLE IF NOT EXISTS processed_data(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
