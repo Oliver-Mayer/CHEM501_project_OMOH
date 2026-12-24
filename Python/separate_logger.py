@@ -218,6 +218,7 @@ def on_message(client, userdata, msg):
                     difference
                 ])
 
+            # insert values as they are processed into the processed_data table
             cursor.execute("""
             INSERT INTO processed_data (
                 exp_id,
