@@ -3,4 +3,4 @@ Olly Hutt
 
 
 Oli Mayer
--
+- I wrote the scripts for the arduino and the logging of the sensor data in python. I set up all the SQL structures and wrote the README file along with setting up the github repo.
